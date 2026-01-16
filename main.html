@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" style="--dark-bg: #0a0a0a; --orbit-color-primary: #ff00dd;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcade Dashboard - Persistent Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@titaniumnetwork-dev/ultraviolet@latest/dist/uv.bundle.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@titaniumnetwork-dev/ultraviolet@latest/dist/uv.config.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-purple': 'var(--orbit-color-primary)',
+                        'dark-bg': 'var(--dark-bg)',
+                        'card-dark': 'var(--card-dark)',
+                        'admin-red': '#ef4444',
+                        'settings-pink': '#ec4899', 
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --orbit-color-primary: #ff00dd;
+            --orbit-color-secondary: #7c3aed;
+            --dark-bg: #0a0a0a;
+            --card-dark: #1c1917;
+        }
+        .animated-bg { background-color: var(--dark-bg); position: relative; z-index: 1; }
+        
+        /* Navigation Styles */
+        nav { background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .tab-btn { transition: all 0.3s ease; border-bottom: 3px solid transparent; opacity: 0.6; padding: 10px 20px; }
+        .tab-btn.active { border-color: var(--orbit-color-primary); color: var(--orbit-color-primary); opacity: 1; }
+        .hidden { display: none !important; }
+
+        /* Proxy Search Bar Styles */
+        .proxy-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 0, 221, 0.3);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .proxy-input:focus {
+            outline: none;
+            border-color: var(--orbit-color-primary);
+            box-shadow: 0 0 15px rgba(255, 0, 221, 0.4);
+        }
+    </style>
+</head>
+<body class="animated-bg min-h-screen text-white font-sans overflow-x-hidden">
+
+    <nav class="fixed top-0 w-full z-[60] flex justify-center gap-4 py-2">
+        <button onclick="switchTab('games')" id="games-tab-btn" class="tab-btn active font-bold uppercase tracking-widest text-xs">Games</button>
+        <button onclick="switchTab('proxy')" id="proxy-tab-btn" class="tab-btn font-bold uppercase tracking-widest text-xs">Proxy</button>
+    </nav>
+
+    <div class="pt-20 px-8">
+        
+        <div id="games-section">
+            <div class="max-w-7xl mx-auto">
+                <header class="flex justify-between items-center mb-12">
+                    <div>
+                        <h1 class="text-5xl font-black italic tracking-tighter mb-2">ARCADE <span class="text-primary-purple">LAUNCHPAD</span></h1>
+                        <p class="text-gray-400">Persistent Mode Active</p>
+                    </div>
+                    <div class="flex gap-4">
+                        <button onclick="showAdminPanel()" class="p-3 bg-white/5 border border-white/10 rounded-xl hover:bg-admin-red/20 transition-all">Admin</button>
+                        <button onclick="showSettingsModal()" class="p-3 bg-white/5 border border-white/10 rounded-xl hover:bg-settings-pink/20 transition-all">Settings</button>
+                        <button onclick="downloadUpdatedFile()" class="p-3 bg-primary-purple/20 border border-primary-purple/30 rounded-xl hover:bg-primary-purple/40 transition-all">Export</button>
+                    </div>
+                </header>
+
+                <div id="app-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    </div>
+            </div>
+        </div>
+
+        <div id="proxy-section" class="hidden flex flex-col items-center justify-center min-h-[60vh]">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-black italic mb-2 uppercase">ANONYMOUS <span class="text-primary-purple">BROWSER</span></h2>
+                <p class="text-gray-400">Secure GitHub Access</p>
+            </div>
+            
+            <form id="proxy-form" class="w-full max-w-2xl flex flex-col md:flex-row gap-4">
+                <input type="text" id="proxy-url" placeholder="Search Google or enter URL (e.g. github.com)" 
+                       class="proxy-input flex-grow px-6 py-4 rounded-xl text-lg">
+                <button type="submit" 
+                        class="px-8 py-4 bg-primary-purple text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-[0_0_20px_rgba(255,0,221,0.4)]">
+                    GO
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+    <div id="modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-card-dark border border-white/10 rounded-3xl p-8 max-w-md w-full relative shadow-2xl">
+            <h3 id="modal-title" class="text-2xl font-bold mb-4 text-primary-purple"></h3>
+            <div id="modal-content" class="space-y-4"></div>
+            <button onclick="hideModal()" class="mt-6 w-full py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- NEW TAB & PROXY LOGIC ---
+        function switchTab(tab) {
+            document.getElementById('games-section').classList.toggle('hidden', tab !== 'games');
+            document.getElementById('proxy-section').classList.toggle('hidden', tab !== 'proxy');
+            document.getElementById('games-tab-btn').classList.toggle('active', tab === 'games');
+            document.getElementById('proxy-tab-btn').classList.toggle('active', tab === 'proxy');
+        }
+
+        document.getElementById('proxy-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('proxy-url').value.trim();
+            if (!input) return;
+
+            let url = input.includes('.') && !input.includes(' ') ? 
+                (input.startsWith('http') ? input : 'https://' + input) : 
+                'https://www.google.com/search?q=' + encodeURIComponent(input);
+
+            navigator.serviceWorker.register('./sw.js').then(() => {
+                location.href = __uv$config.prefix + __uv$config.encodeUrl(url);
+            });
+        });
+
+        // --- YOUR ORIGINAL SCRIPTS (UNTOUCHED) ---
+        let apps = JSON.parse(localStorage.getItem('arcadeApps')) || [
+            { id: 1, name: 'Google', url: 'https://google.com', icon: '🔍' },
+            { id: 2, name: 'YouTube', url: 'https://youtube.com', icon: '📺' }
+        ];
+        
+        let userSettings = { bgColor: '#0a0a0a', orbitColor: '#ff00dd' };
+
+        function initApplication() {
+            loadSettings();
+            renderApps();
+        }
+
+        function renderApps() {
+            const grid = document.getElementById('app-grid');
+            grid.innerHTML = apps.map(app => `
+                <div class="bg-card-dark border border-white/5 p-6 rounded-3xl hover:border-primary-purple/30 hover:bg-primary-purple/5 transition-all group relative cursor-pointer" onclick="window.open('${app.url}', '_blank')">
+                    <div class="text-4xl mb-4 group-hover:scale-110 transition-transform">${app.icon}</div>
+                    <h3 class="text-xl font-bold">${app.name}</h3>
+                    <p class="text-gray-500 text-sm truncate">${app.url}</p>
+                </div>
+            `).join('');
+        }
+
+        function showAdminPanel() {
+            document.getElementById('modal-title').textContent = "Admin Control";
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-4">
+                    <input type="text" id="appName" placeholder="App Name" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl">
+                    <input type="text" id="appUrl" placeholder="URL" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl">
+                    <input type="text" id="appIcon" placeholder="Emoji Icon" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl">
+                    <button onclick="addApp()" class="w-full py-3 bg-primary-purple font-bold rounded-xl">Add Application</button>
+                </div>
+            `;
+            showModal();
+        }
+
+        function addApp() {
+            const name = document.getElementById('appName').value;
+            const url = document.getElementById('appUrl').value;
+            const icon = document.getElementById('appIcon').value;
+            if (name && url) {
+                apps.push({ id: Date.now(), name, url, icon: icon || '🎮' });
+                localStorage.setItem('arcadeApps', JSON.stringify(apps));
+                renderApps();
+                hideModal();
+            }
+        }
+
+        function downloadUpdatedFile() {
+            const docClone = document.documentElement.cloneNode(true);
+            const scriptTag = docClone.querySelector('script:last-of-type');
+            let scriptContent = document.querySelector('script:last-of-type').innerHTML;
+            scriptContent = scriptContent.replace(/let apps = \[.*?\];/, `let apps = ${JSON.stringify(apps)};`);
+            scriptTag.innerHTML = scriptContent;
+            const blob = new Blob(['<!DOCTYPE html>\n' + docClone.outerHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'arcade_launchpad_updated.html';
+            a.click();
+        }
+
+        function loadSettings() {
+            const saved = localStorage.getItem('arcadeSettings');
+            if (saved) {
+                userSettings = JSON.parse(saved);
+                updateColors(userSettings.bgColor, userSettings.orbitColor);
+            }
+        }
+
+        function saveSettings() { localStorage.setItem('arcadeSettings', JSON.stringify(userSettings)); }
+        function updateColors(bgColor, orbitColor) {
+            const root = document.documentElement;
+            root.style.setProperty('--dark-bg', bgColor);
+            root.style.setProperty('--orbit-color-primary', orbitColor);
+        }
+
+        function showSettingsModal() {
+            document.getElementById('modal-title').textContent = "Settings";
+            document.getElementById('modal-content').innerHTML = `
+                <label class="block text-sm mb-2">Background Color</label>
+                <input type="color" value="${userSettings.bgColor}" class="w-full mb-4" onchange="userSettings.bgColor=this.value; updateColors(this.value, userSettings.orbitColor); saveSettings();">
+                <label class="block text-sm mb-2">Orbit Color</label>
+                <input type="color" value="${userSettings.orbitColor}" class="w-full" onchange="userSettings.orbitColor=this.value; updateColors(userSettings.bgColor, this.value); saveSettings();">`;
+            showModal();
+        }
+
+        function showModal() { document.getElementById('modal-overlay').classList.remove('hidden'); }
+        function hideModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+        document.addEventListener('DOMContentLoaded', initApplication);
+    </script>
+</body>
+</html>
